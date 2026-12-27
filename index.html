@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="라이프매니저">
+<title>MY LIFE MANAGER PRO</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Noto Sans KR',sans-serif;background:#f1f5f9;color:#0f172a}
+header{background:linear-gradient(135deg,#0f766e,#115e59);color:#fff;padding:calc(16px + env(safe-area-inset-top,0px)) 16px 16px}
+header h1{margin:0;font-size:23px}header p{margin:5px 0 0;opacity:.92;font-size:14px}
+#clock{font-size:34px;font-weight:900;margin-top:10px}#greet{font-size:16px;font-weight:700}
+main{padding:12px;max-width:900px;margin:auto}
+.card{background:#fff;border-radius:16px;padding:15px;margin-bottom:12px;box-shadow:0 1px 6px rgba(0,0,0,.08)}
+.card h2{margin:0 0 10px;font-size:18px}
+.slots{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
+.slot{border:2px solid #e2e8f0;border-radius:13px;padding:12px;background:#f8fafc}
+.slot.now{border-color:#0f766e;background:#ecfdf5}
+.slot b{display:block;font-size:16px}.slot span{font-size:12px;color:#64748b}
+.apps{display:grid;align-items:start;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:5px}
+.app{display:block;text-decoration:none;color:#0f172a;border:1px solid #cbd5e1;border-radius:8px;padding:5px;background:#fff;text-align:center}
+.app b{display:block;font-size:11px;margin-bottom:2px;line-height:1.25}.app span,.app .small{display:none}.app .del{display:none}
+.app .del{float:right;color:#dc2626;font-weight:900}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}
+input,select,textarea{width:100%;font-size:16px;padding:11px;border:1px solid #94a3b8;border-radius:11px;margin-bottom:8px;background:#fff}
+button{font-size:15px;font-weight:800;border:0;border-radius:11px;padding:11px 14px;background:#0f766e;color:#fff;cursor:pointer}
+button.sub{background:#e2e8f0;color:#0f172a}button.warn{background:#dc2626}
+.todo{display:flex;gap:9px;align-items:center;padding:9px 0;border-top:1px solid #e2e8f0}
+.todo input{width:auto;margin:0;transform:scale(1.35)}.todo .done{text-decoration:line-through;color:#94a3b8}
+.todo time{font-size:12px;color:#64748b;white-space:nowrap}
+.small{font-size:13px;color:#64748b;line-height:1.55}
+.tabs{display:flex;gap:7px;overflow-x:auto;margin-bottom:10px}
+.tabs button{background:#e2e8f0;color:#0f172a;white-space:nowrap}.tabs button.on{background:#0f766e;color:#fff}
+@media(max-width:560px){.slots{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>MY LIFE MANAGER PRO</h1>
+  <p>나의 하루 통합관리 · 오프라인 기본 작동</p>
+  <div id="clock">--:--</div>
+  <div id="greet">오늘 필요한 기능을 바로 실행하세요.</div>
+</header>
+<main>
+  <section class="card">
+    <h2>시간대별 하루</h2>
+    <div class="slots" id="slots"></div>
+  </section>
+
+  <section class="card">
+    <h2>앱 연결 센터</h2>
+    <div class="tabs" id="slotTabs"></div>
+    <div class="apps" id="apps"></div>
+    <p class="small">앱을 누르면 실행됩니다. 새 앱은 아래에서 이름·주소·시간대를 넣어 추가할 수 있어요. 휴대폰 앱은 주소 대신 앱 이름만 적어 두면 메모로 쓸 수 있습니다.</p>
+    <div class="row">
+      <input id="appName" placeholder="앱 이름 (예: 주방관리 PRO)">
+      <input id="appUrl" placeholder="주소 (https://... 또는 비워두기)">
+    </div>
+    <div class="row">
+      <select id="appSlot">
+        <option>아침</option><option>오전</option><option>오후</option><option>저녁</option><option>항상</option>
+      </select>
+      <button id="addApp" type="button">앱 추가</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>오늘 일정 · 할 일</h2>
+    <div id="todos"></div>
+    <div class="row">
+      <input id="todoTime" type="time">
+      <input id="todoText" placeholder="할 일 입력">
+      <button id="addTodo" type="button">추가</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>검색 센터</h2>
+    <input id="q" type="search" placeholder="검색어 입력">
+    <div class="row">
+      <button type="button" data-search="google">구글</button>
+      <button type="button" data-search="naver">네이버</button>
+      <button type="button" data-search="youtube">유튜브</button>
+      <button type="button" data-search="pinterest">Pinterest</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>메모 · 자료실</h2>
+    <textarea id="memo" rows="7" placeholder="메모를 적으면 자동 저장됩니다."></textarea>
+    <p class="small" id="memoSaved"></p>
+  </section>
+
+  <section class="card">
+    <h2>자동화 센터</h2>
+    <p class="small">시간이 되면 해당 시간대가 자동으로 강조되고, 그 시간대 앱이 먼저 보입니다. 갤럭시 <b>모드 및 루틴</b>이나 MacroDroid와 함께 쓰면 앱 자동 실행까지 확장할 수 있어요.</p>
+    <div id="routineInfo" class="small"></div>
+  </section>
+
+  <section class="card">
+    <h2>설정 및 백업</h2>
+    <p class="small">자료는 이 기기 브라우저에 저장됩니다. 휴대폰↔PC 이동은 아래 파일로 내보내고 가져오세요.</p>
+    <div class="row">
+      <button id="exportJson" type="button">JSON 백업</button>
+      <button id="exportCsv" type="button" class="sub">할 일 CSV</button>
+      <button id="exportTxt" type="button" class="sub">메모 TXT</button>
+    </div>
+    <p></p>
+    <label class="small">JSON 백업 불러오기</label>
+    <input id="importFile" type="file" accept=".json,application/json">
+  </section>
+</main>
+<script>
+(function(){
+'use strict';
+var KEY='myLifeManagerProV1';
+var SLOTS=[
+ {name:'아침',from:5,to:9,desc:'일정 · 날씨 · 뉴스'},
+ {name:'오전',from:9,to:12,desc:'업무 · 주방관리'},
+ {name:'오후',from:12,to:18,desc:'식단 · 검색 · 학습'},
+ {name:'저녁',from:18,to:24,desc:'금융 · 건강 · 개인생활'}
+];
+var DEFAULT_APPS=[
+ {name:'주방관리 PRO',url:'kitchen.html',slot:'오전',desc:'식단·발주·가격비교'},
+ {name:'유튜브 레시피 추출 노트',url:'youtube-note.html',slot:'오후',desc:'유튜브 판독·레시피 추출'},
+ {name:'S노트 필기',url:'snote.html',slot:'항상',desc:'필기 앱'},
+ {name:'생활 증빙함',url:'evidence.html',slot:'저녁',desc:'증빙 보관'},
+ {name:'스마트키친',url:'',slot:'오후',desc:'레시피·메뉴·유튜브'},
+ {name:'유튜브',url:'https://www.youtube.com',slot:'오후',desc:'영상 검색'},
+ {name:'Pinterest',url:'https://www.pinterest.com',slot:'오후',desc:'이미지 자료'},
+ {name:'네이버',url:'https://www.naver.com',slot:'아침',desc:'뉴스·검색'},
+ {name:'날씨',url:'https://www.google.com/search?q=오늘+날씨',slot:'아침',desc:'오늘 날씨'},
+ {name:'구글 캘린더',url:'https://calendar.google.com',slot:'아침',desc:'일정관리'},
+ {name:'구글 드라이브',url:'https://drive.google.com',slot:'항상',desc:'파일 보관'}
+];
+var state;
+try{ state=JSON.parse(localStorage.getItem(KEY))||null; }catch(e){ state=null; }
+if(!state||typeof state!=='object') state={apps:DEFAULT_APPS,todos:[],memo:''};
+if(!Array.isArray(state.apps)) state.apps=DEFAULT_APPS;
+if(!Array.isArray(state.todos)) state.todos=[];
+var activeSlot='전체';
+function save(){ try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){alert('저장 공간이 부족합니다. JSON 백업을 해 주세요.');} }
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function slotNow(h){ for(var i=0;i<SLOTS.length;i++){ if(h>=SLOTS[i].from&&h<SLOTS[i].to) return SLOTS[i].name; } return '저녁'; }
+function tick(){
+  var d=new Date(), h=d.getHours();
+  document.getElementById('clock').textContent=String(h).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+  var now=slotNow(h);
+  document.getElementById('greet').textContent=now+' 시간입니다. 오늘 필요한 기능을 바로 실행하세요.';
+  document.getElementById('slots').innerHTML=SLOTS.map(function(s){
+    return '<div class="slot'+(s.name===now?' now':'')+'"><b>'+s.name+(s.name===now?' · 지금':'')+'</b><span>'+s.from+'시–'+s.to+'시 · '+s.desc+'</span></div>';
+  }).join('');
+  document.getElementById('routineInfo').textContent='현재 자동 적용 중: '+now+' 시간대 앱 우선 표시';
+}
+function renderTabs(){
+  var names=['전체','아침','오전','오후','저녁','항상'];
+  document.getElementById('slotTabs').innerHTML=names.map(function(n){
+    return '<button type="button" class="'+(n===activeSlot?'on':'')+'" data-slot="'+n+'">'+n+'</button>';
+  }).join('');
+  Array.prototype.forEach.call(document.querySelectorAll('#slotTabs button'),function(b){
+    b.onclick=function(){activeSlot=b.dataset.slot;renderTabs();renderApps();};
+  });
+}
+function renderApps(){
+  var list=state.apps.filter(function(a){return activeSlot==='전체'||a.slot===activeSlot||a.slot==='항상';});
+  document.getElementById('apps').innerHTML=list.length?list.map(function(a){
+    var idx=state.apps.indexOf(a);
+    var inner='<span class="del" data-del="'+idx+'" title="삭제">×</span><b>'+esc(a.name)+'</b><span>'+esc(a.slot)+' · '+esc(a.desc||a.url||'주소 없음')+'</span>';
+    return a.url?'<a class="app" href="'+esc(a.url)+'" target="_blank" rel="noopener">'+inner+'</a>'
+                :'<div class="app">'+inner+'<div class="small">주소를 넣으면 바로 실행됩니다.</div></div>';
+  }).join(''):'<p class="small">이 시간대에 등록된 앱이 없어요.</p>';
+  // 삭제는 길게 누르기(0.7초) 또는 더블탭으로만
+  Array.prototype.forEach.call(document.querySelectorAll('#apps .app'),function(card){
+    var delEl=card.querySelector('[data-del]'); if(!delEl) return;
+    var idx=Number(delEl.dataset.del), timer=null, lastTap=0;
+    function askDelete(){
+      if(confirm('이 앱 바로가기를 삭제할까요?')){state.apps.splice(idx,1);save();renderApps();}
+    }
+    card.addEventListener('touchstart',function(){ timer=setTimeout(askDelete,700); },{passive:true});
+    card.addEventListener('touchend',function(){ if(timer)clearTimeout(timer); });
+    card.addEventListener('touchmove',function(){ if(timer)clearTimeout(timer); },{passive:true});
+    card.addEventListener('dblclick',function(ev){ ev.preventDefault(); askDelete(); });
+  });
+}
+function renderTodos(){
+  var today=new Date().toISOString().slice(0,10);
+  var list=state.todos.filter(function(t){return t.date===today;});
+  document.getElementById('todos').innerHTML=list.length?list.map(function(t){
+    var idx=state.todos.indexOf(t);
+    return '<div class="todo"><input type="checkbox" data-todo="'+idx+'" '+(t.done?'checked':'')+'><time>'+esc(t.time||'')+'</time><span class="'+(t.done?'done':'')+'" style="flex:1">'+esc(t.text)+'</span><button type="button" class="sub" data-tdel="'+idx+'">삭제</button></div>';
+  }).join(''):'<p class="small">오늘 할 일이 아직 없어요.</p>';
+  Array.prototype.forEach.call(document.querySelectorAll('[data-todo]'),function(c){
+    c.onchange=function(){state.todos[Number(c.dataset.todo)].done=c.checked;save();renderTodos();};
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-tdel]'),function(b){
+    b.onclick=function(){state.todos.splice(Number(b.dataset.tdel),1);save();renderTodos();};
+  });
+}
+document.getElementById('addApp').onclick=function(){
+  var name=document.getElementById('appName').value.trim();
+  if(!name){alert('앱 이름을 입력해 주세요.');return;}
+  state.apps.push({name:name,url:document.getElementById('appUrl').value.trim(),slot:document.getElementById('appSlot').value,desc:''});
+  document.getElementById('appName').value='';document.getElementById('appUrl').value='';
+  save();renderApps();
+};
+document.getElementById('addTodo').onclick=function(){
+  var text=document.getElementById('todoText').value.trim(); if(!text)return;
+  state.todos.push({date:new Date().toISOString().slice(0,10),time:document.getElementById('todoTime').value,text:text,done:false});
+  document.getElementById('todoText').value=''; save(); renderTodos();
+};
+Array.prototype.forEach.call(document.querySelectorAll('[data-search]'),function(b){
+  b.onclick=function(){
+    var q=encodeURIComponent(document.getElementById('q').value.trim());
+    var urls={google:'https://www.google.com/search?q='+q,naver:'https://search.naver.com/search.naver?query='+q,
+      youtube:'https://www.youtube.com/results?search_query='+q,pinterest:'https://www.pinterest.com/search/pins/?q='+q};
+    window.open(urls[b.dataset.search],'_blank');
+  };
+});
+
+/* 메모를 주방관리 PRO 캘린더의 오늘 날짜 일지에 자동 연동 (같은 주소일 때) */
+var memoSyncTimer=null;
+function syncMemoToKitchen(){
+  try{
+    var raw=localStorage.getItem('cafeteria_2027_pro_db');
+    var db=raw?JSON.parse(raw):null;
+    if(!db||typeof db!=='object') db={};
+    if(!db.calendar||typeof db.calendar!=='object') db.calendar={};
+    var d=new Date();
+    var key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+    var day=db.calendar[key];
+    if(!day||typeof day!=='object') day=db.calendar[key]={activeVersion:1,versions:{1:{},2:{}}};
+    if(!day.versions) day.versions={1:day,2:{}};
+    var ver=day.activeVersion===2?2:1;
+    if(!day.versions[ver]||typeof day.versions[ver]!=='object') day.versions[ver]={};
+    var rec=day.versions[ver];
+    var marker='[라이프매니저 메모]';
+    var prev=typeof rec.diaryLog==='string'?rec.diaryLog:'';
+    var base=prev.split(marker)[0].replace(/\s+$/,'');
+    rec.diaryLog=(base?base+'\n\n':'')+marker+'\n'+(state.memo||'');
+    localStorage.setItem('cafeteria_2027_pro_db',JSON.stringify(db));
+    document.getElementById('memoSaved').textContent='자동 저장됨 · 주방관리 캘린더 '+key+' 일지에도 연동됨';
+  }catch(e){}
+}
+var memo=document.getElementById('memo'); memo.value=state.memo||'';
+memo.addEventListener('input',function(){
+  state.memo=memo.value; save();
+  document.getElementById('memoSaved').textContent='자동 저장됨 · '+new Date().toLocaleTimeString('ko-KR');
+  if(memoSyncTimer) clearTimeout(memoSyncTimer);
+  memoSyncTimer=setTimeout(syncMemoToKitchen,800);
+});
+function download(name,text,type){
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([text],{type:type})); a.download=name; a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
+}
+function stamp(){return new Date().toISOString().slice(0,10);}
+document.getElementById('exportJson').onclick=function(){download('MY_LIFE_MANAGER_PRO_백업_'+stamp()+'.json',JSON.stringify(state,null,2),'application/json');};
+document.getElementById('exportCsv').onclick=function(){
+  var rows=[['날짜','시간','할 일','완료']].concat(state.todos.map(function(t){return[t.date,t.time,t.text,t.done?'완료':''];}));
+  download('할일_'+stamp()+'.csv','\ufeff'+rows.map(function(r){return r.map(function(c){return '"'+String(c||'').replace(/"/g,'""')+'"';}).join(',');}).join('\n'),'text/csv;charset=utf-8');
+};
+document.getElementById('exportTxt').onclick=function(){download('메모_'+stamp()+'.txt',state.memo||'','text/plain;charset=utf-8');};
+document.getElementById('importFile').addEventListener('change',function(e){
+  var f=e.target.files[0]; if(!f)return;
+  var r=new FileReader();
+  r.onload=function(){
+    try{
+      var obj=JSON.parse(r.result);
+      if(!obj||typeof obj!=='object') throw new Error('형식 오류');
+      state={apps:Array.isArray(obj.apps)?obj.apps:DEFAULT_APPS,todos:Array.isArray(obj.todos)?obj.todos:[],memo:obj.memo||''};
+      save(); memo.value=state.memo; renderTabs(); renderApps(); renderTodos();
+      alert('백업을 불러왔습니다.');
+    }catch(err){alert('JSON 불러오기 실패: '+err.message);}
+  };
+  r.readAsText(f,'utf-8');
+});
+tick(); setInterval(tick,30000); renderTabs(); renderApps(); renderTodos();
+if('serviceWorker' in navigator){
+  window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js').catch(function(){});});
+}
+})();
+</script>
+</body>
+</html>
